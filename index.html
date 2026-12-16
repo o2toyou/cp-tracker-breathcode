@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CPトラッカー｜Breath Code</title>
+<meta name="theme-color" content="#2E7D74">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="CPトラッカー">
+<style>
+:root{--bg:#FAFBF9;--bg-2:#F1F3EE;--card:#FFFFFF;--ink:#1F2B29;--ink-soft:#45524F;--muted:#7C8884;--rule:#E3E7E2;--teal:#2E7D74;--teal-deep:#1F5A53;--gold:#C9A227;--warn:#B0432F;--warn-bg:#FBECE8;--ring-bg:#ECEFEA}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic",Meiryo,sans-serif;line-height:1.7;-webkit-text-size-adjust:100%;padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+header{padding:calc(14px + env(safe-area-inset-top)) 18px 10px;border-bottom:1px solid var(--rule);background:var(--card)}
+.brand small{display:block;color:var(--muted);font-size:12px}
+.brand b{font-size:19px;color:var(--teal-deep)}
+main{max-width:520px;margin:0 auto;padding:16px}
+.panel{display:none}.panel.on{display:block}
+.card{background:var(--card);border:1px solid var(--rule);border-radius:14px;padding:16px;margin-bottom:14px}
+h2{font-size:17px;margin:0 0 8px;color:var(--teal-deep)}
+p{margin:6px 0}
+.ring{width:220px;height:220px;margin:8px auto 4px;border-radius:50%;border:10px solid var(--ring-bg);display:flex;flex-direction:column;align-items:center;justify-content:center}
+.ring.run{border-color:var(--teal)}
+.sec{font-size:64px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+.unit{color:var(--muted);font-size:14px}
+.btn{display:block;width:100%;border:0;border-radius:12px;padding:15px;font-size:17px;font-weight:700;font-family:inherit;cursor:pointer;margin-top:10px}
+.btn.main{background:var(--teal);color:#fff}
+.btn.sub{background:var(--bg-2);color:var(--ink-soft)}
+.btn.stop{background:var(--teal-deep);color:#fff}
+.row{display:flex;gap:8px;align-items:center}
+input[type=number],input[type=text]{font-family:inherit;font-size:17px;padding:10px;border:1px solid var(--rule);border-radius:10px;width:100%;background:#fff;color:var(--ink)}
+.howto{padding-left:1.3em;margin:6px 0}.howto li{margin:4px 0}
+.safe{background:var(--warn-bg);color:var(--warn);border-radius:10px;padding:10px 12px;font-size:14px}
+.note{color:var(--muted);font-size:13px}
+a{color:var(--teal)}
+.list{list-style:none;padding:0;margin:0}
+.list li{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--rule);padding:10px 2px;gap:8px}
+.list .v{font-size:20px;font-weight:700;color:var(--teal-deep);white-space:nowrap}
+.list .d{font-size:14px}.list .m{color:var(--muted);font-size:13px}
+.del{background:none;border:0;color:var(--muted);font-size:13px;cursor:pointer;font-family:inherit}
+.stats{display:flex;gap:8px}.stats div{flex:1;background:var(--bg-2);border-radius:10px;padding:8px;text-align:center}
+.stats b{display:block;font-size:22px;color:var(--teal-deep)}.stats span{font-size:12px;color:var(--muted)}
+svg{width:100%;height:auto;display:block}
+.toast{position:fixed;left:50%;bottom:calc(86px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:20px;font-size:14px;opacity:0;transition:.3s;pointer-events:none}
+.toast.show{opacity:1}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);border-top:1px solid var(--rule);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;border:0;background:none;padding:12px 0 14px;font-size:15px;font-family:inherit;color:var(--muted);cursor:pointer}
+nav button.on{color:var(--teal);font-weight:700}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<header><div class="brand"><small>Breath Code</small><b>CPトラッカー</b></div></header>
+<main>
+
+<section class="panel on" id="p-measure">
+  <div class="card">
+    <h2>CPを測る</h2>
+    <p class="note">CPは、コントロールポーズの略です。楽に息を止めていられる時間を測ります。</p>
+    <div class="ring" id="ring"><div class="sec" id="sec">0</div><div class="unit">秒</div></div>
+    <button class="btn main" id="startBtn" type="button">鼻をつまんだらタップ</button>
+    <button class="btn stop hidden" id="stopBtn" type="button">吸いたくなったらタップ</button>
+    <div id="saveBox" class="hidden">
+      <p style="margin-top:12px">メモ（なくても大丈夫です）</p>
+      <input type="text" id="memo" maxlength="60" placeholder="例：起きてすぐ">
+      <button class="btn main" id="saveBtn" type="button">記録する</button>
+      <button class="btn sub" id="retryBtn" type="button">測り直す</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>測り方</h2>
+    <ol class="howto">
+      <li>座って、落ち着いてから測ります。おすすめは朝、起きてすぐです。</li>
+      <li>鼻から自然に吸って、自然に吐きます。大きく吸わないでくださいね。いつもの呼吸です。</li>
+      <li>吐いたところで、鼻をつまみます。ここでスタート。</li>
+      <li>最初に「あ、吸いたいかも」と思った瞬間に、指を離します。そこまでの秒数が、あなたのCPです。</li>
+      <li>離したあと、呼吸が乱れていませんか。ハアハアしていたら、それは測りすぎです。次はもう少し早めに離してみてください。</li>
+    </ol>
+    <p class="safe">「もう限界」まで我慢しないでください。苦しくなる手前でやめます。測る前と後も、無理はしません。めまい・動悸・胸の苦しさが出たら、指を離して、いつもの鼻呼吸に戻ります。</p>
+    <p style="margin-top:10px"><a href="https://utg.o2toyou.life/video/0CTOHKOrPV8R" target="_blank" rel="noopener">CPの測り方の動画を見る（約6分）</a></p>
+  </div>
+
+  <div class="card">
+    <h2>秒数を手で入れる</h2>
+    <p class="note">ストップウォッチなどで測ったときは、ここから記録できます。</p>
+    <div class="row"><input type="number" id="manualSec" inputmode="numeric" min="1" max="180" placeholder="秒"><button class="btn main" id="manualBtn" type="button" style="width:auto;flex:none;white-space:nowrap;margin:0;padding:12px 18px">記録</button></div>
+  </div>
+</section>
+
+<section class="panel" id="p-log">
+  <div class="card">
+    <h2>CPの変化</h2>
+    <div class="stats"><div><b id="stLast">-</b><span>最新</span></div><div><b id="stAvg">-</b><span>直近7日の平均</span></div><div><b id="stBest">-</b><span>いちばん長い</span></div></div>
+    <div id="chart" style="margin-top:12px"></div>
+    <p class="note">1日に何回か測った日は、その日の最初の値をグラフに出します。</p>
+  </div>
+  <div class="card">
+    <h2>記録の一覧</h2>
+    <p class="note" id="empty">まだ記録がありません。「測る」から始めましょう。</p>
+    <ul class="list" id="list"></ul>
+  </div>
+  <p class="note">記録は、このスマホの中に保存されます。外には送られません。ブラウザのデータを消すと、記録も消えます。</p>
+</section>
+
+</main>
+<div class="toast" id="toast"></div>
+<nav><button class="on" data-p="p-measure" type="button">測る</button><button data-p="p-log" type="button">記録</button></nav>
+
+<script>
+(function(){
+  var KEY='bc_cp_records';
+  function load(){try{return JSON.parse(localStorage.getItem(KEY))||[];}catch(e){return [];}}
+  function store(a){try{localStorage.setItem(KEY,JSON.stringify(a));}catch(e){}}
+  function $(id){return document.getElementById(id);}
+  function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+  function pad(n){return n<10?'0'+n:''+n;}
+  function dayKey(t){var d=new Date(t);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());}
+  function fmt(t){var d=new Date(t);return (d.getMonth()+1)+'/'+d.getDate()+'（'+'日月火水木金土'[d.getDay()]+'） '+pad(d.getHours())+':'+pad(d.getMinutes());}
+  function toast(m){var e=$('toast');e.textContent=m;e.classList.add('show');setTimeout(function(){e.classList.remove('show');},1800);}
+
+  // tabs
+  var tabs=document.querySelectorAll('nav button');
+  function show(id){tabs.forEach(function(b){b.classList.toggle('on',b.dataset.p===id);});document.querySelectorAll('.panel').forEach(function(p){p.classList.toggle('on',p.id===id);});if(id==='p-log')render();window.scrollTo(0,0);}
+  tabs.forEach(function(b){b.addEventListener('click',function(){show(b.dataset.p);});});
+
+  // timer
+  var t0=0,iv=null,result=0;
+  function tick(){$('sec').textContent=Math.floor((Date.now()-t0)/1000);}
+  $('startBtn').addEventListener('click',function(){
+    t0=Date.now();$('sec').textContent='0';$('ring').classList.add('run');
+    $('startBtn').classList.add('hidden');$('stopBtn').classList.remove('hidden');$('saveBox').classList.add('hidden');
+    iv=setInterval(tick,200);
+  });
+  $('stopBtn').addEventListener('click',function(){
+    clearInterval(iv);result=Math.max(1,Math.round((Date.now()-t0)/1000));
+    $('sec').textContent=result;$('ring').classList.remove('run');
+    $('stopBtn').classList.add('hidden');$('saveBox').classList.remove('hidden');
+  });
+  function reset(){$('sec').textContent='0';$('saveBox').classList.add('hidden');$('startBtn').classList.remove('hidden');$('memo').value='';result=0;}
+  $('retryBtn').addEventListener('click',reset);
+  function add(sec,memo){var a=load();a.push({t:Date.now(),cp:sec,memo:memo||''});store(a);}
+  $('saveBtn').addEventListener('click',function(){if(!result)return;add(result,$('memo').value.trim());reset();toast('記録しました');show('p-log');});
+  $('manualBtn').addEventListener('click',function(){
+    var v=parseInt($('manualSec').value,10);
+    if(!(v>=1&&v<=180)){toast('1〜180の秒数を入れてください');return;}
+    add(v,'手入力');$('manualSec').value='';toast('記録しました');show('p-log');
+  });
+
+  // log
+  function render(){
+    var a=load().slice().sort(function(x,y){return y.t-x.t;});
+    $('empty').classList.toggle('hidden',a.length>0);
+    $('list').innerHTML=a.map(function(r){return '<li><div><div class="d">'+fmt(r.t)+'</div>'+(r.memo?'<div class="m">'+esc(r.memo)+'</div>':'')+'</div><div class="row"><span class="v">'+r.cp+'秒</span><button class="del" data-t="'+r.t+'" type="button">消す</button></div></li>';}).join('');
+    $('list').querySelectorAll('.del').forEach(function(b){b.addEventListener('click',function(){
+      if(!confirm('この記録を消しますか？'))return;
+      var t=+b.dataset.t;store(load().filter(function(r){return r.t!==t;}));render();});});
+    // stats
+    $('stLast').textContent=a.length?a[0].cp+'秒':'-';
+    var wk=Date.now()-7*864e5,w=a.filter(function(r){return r.t>=wk;});
+    $('stAvg').textContent=w.length?(Math.round(w.reduce(function(s,r){return s+r.cp;},0)/w.length*10)/10)+'秒':'-';
+    $('stBest').textContent=a.length?Math.max.apply(null,a.map(function(r){return r.cp;}))+'秒':'-';
+    chart(a);
+  }
+  function chart(a){
+    var first={};a.slice().sort(function(x,y){return x.t-y.t;}).forEach(function(r){var k=dayKey(r.t);if(!(k in first))first[k]=r;});
+    var days=[],now=new Date();now.setHours(0,0,0,0);
+    for(var i=27;i>=0;i--){var d=new Date(now.getTime()-i*864e5);var k=dayKey(d);days.push({d:d,r:first[k]||null});}
+    var W=340,H=170,L=30,R=8,T=10,B=24,max=10;
+    days.forEach(function(x){if(x.r&&x.r.cp>max)max=x.r.cp;});max=Math.ceil(max/10)*10;
+    function X(i){return L+(W-L-R)*i/27;}function Y(v){return T+(H-T-B)*(1-v/max);}
+    var s='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="直近28日のCP">';
+    for(var g=0;g<=max;g+=max/2){s+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(g)+'" y2="'+Y(g)+'" stroke="#E3E7E2"/><text x="'+(L-4)+'" y="'+(Y(g)+4)+'" font-size="10" text-anchor="end" fill="#7C8884">'+g+'</text>';}
+    [0,7,14,21,27].forEach(function(i){var d=days[i].d;s+='<text x="'+X(i)+'" y="'+(H-6)+'" font-size="10" text-anchor="'+(i===27?'end':i===0?'start':'middle')+'" fill="#7C8884">'+(d.getMonth()+1)+'/'+d.getDate()+'</text>';});
+    var pts=[];days.forEach(function(x,i){if(x.r)pts.push([X(i),Y(x.r.cp)]);});
+    if(pts.length>1)s+='<polyline fill="none" stroke="#2E7D74" stroke-width="2" points="'+pts.map(function(p){return p.join(',');}).join(' ')+'"/>';
+    pts.forEach(function(p){s+='<circle cx="'+p[0]+'" cy="'+p[1]+'" r="3.5" fill="#2E7D74"/>';});
+    s+='</svg>';
+    $('chart').innerHTML=pts.length?s:'<p class="note">記録がたまると、ここに直近28日のグラフが出ます。</p>';
+  }
+})();
+</script>
+</body>
+</html>
